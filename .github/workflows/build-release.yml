@@ -75,7 +75,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ./build
-          file: ./build/Dockerfile
+          file: ./build/litellm/deploy/docker/Dockerfile
           push: true
           tags: |
             ghcr.io/${{ github.repository }}:${{ steps.uvbuild.outputs.docker_tag }}

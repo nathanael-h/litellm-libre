@@ -1,69 +1,52 @@
-diff --git a/Dockerfile b/Dockerfile
-index b6fef1a..f263fed 100644
---- a/Dockerfile
-+++ b/Dockerfile
-@@ -55,7 +55,6 @@ ENV UV_PROJECT_ENVIRONMENT=/app/.venv \
+diff --git a/litellm/deploy/docker/Dockerfile b/litellm/deploy/docker/Dockerfile
+index b343db32..db2f4816 100644
+--- a/litellm/deploy/docker/Dockerfile
++++ b/litellm/deploy/docker/Dockerfile
+@@ -76,7 +76,6 @@ ENV UV_PROJECT_ENVIRONMENT=/app/.venv \
  
  # Copy dependency metadata first for layer caching
  COPY pyproject.toml uv.lock ./
--COPY enterprise/pyproject.toml enterprise/
- COPY litellm-proxy-extras/pyproject.toml litellm-proxy-extras/
+-COPY litellm/enterprise/pyproject.toml litellm/enterprise/
+ COPY litellm/proxy-extras/pyproject.toml litellm/proxy-extras/
+ COPY litellm/packaging/litellm-proxy/pyproject.toml litellm/packaging/litellm-proxy/
  
- # Install third-party dependencies (cached unless pyproject.toml/uv.lock change)
-@@ -110,10 +109,6 @@ COPY --from=builder /app/.venv /app/.venv
- COPY --from=builder /app/docker /app/docker
- COPY --from=builder /app/schema.prisma /app/schema.prisma
+@@ -118,7 +117,7 @@ RUN uv sync --frozen --no-install-package litellm-proxy --no-default-groups --no
+ 
+ RUN uv pip install --python /app/.venv/bin/python --no-deps /wheels/litellm_proxy-*.whl
+ 
+-RUN cp -r litellm/enterprise litellm/runtime "$(.venv/bin/python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')/litellm/"
++RUN cp -r litellm/runtime "$(.venv/bin/python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')/litellm/"
+ 
+ RUN HOME=/opt/prisma XDG_CACHE_HOME=/opt/prisma/.cache PRISMA_BINARY_CACHE_DIR=/opt/prisma/binaries \
+     npm_config_cache=/root/.npm \
+@@ -188,9 +187,6 @@ COPY --from=builder /app/litellm/schema.prisma /app/litellm/schema.prisma
+ COPY --from=builder /app/litellm/schema.prisma /app/schema.prisma
+ COPY --from=builder /app/litellm/runtime/gateway /app/gateway
  COPY --from=builder /app/litellm/proxy/prisma_migration.py /app/litellm/proxy/prisma_migration.py
 -# enterprise/ is imported by source path at runtime (proxy_cli puts the
 -# working directory on sys.path; litellm/proxy/hooks resolves
--# enterprise.enterprise_hooks from it)
--COPY --from=builder /app/enterprise /app/enterprise
- # Prisma binaries live in $HOME/.cache (default prisma-python location),
- # which is /root/.cache here. Copy only the Prisma subdirs — copying the
- # whole /root/.cache drags in the uv build cache (~660 MB, includes a
-diff --git a/docker/Dockerfile.database b/docker/Dockerfile.database
-index b3af953..e0c38dd 100644
---- a/docker/Dockerfile.database
-+++ b/docker/Dockerfile.database
-@@ -53,7 +53,6 @@ ENV UV_PROJECT_ENVIRONMENT=/app/.venv \
+-# litellm.enterprise.enterprise_hooks from it)
+ COPY --from=builder /opt/prisma /opt/prisma
+ COPY --from=builder /var/lib/litellm /var/lib/litellm
+ COPY litellm/ui/nginx.conf /etc/nginx/nginx.conf
+diff --git a/litellm/deploy/docker/Dockerfile.fips b/litellm/deploy/docker/Dockerfile.fips
+index 05a93202..c87656b2 100644
+--- a/litellm/deploy/docker/Dockerfile.fips
++++ b/litellm/deploy/docker/Dockerfile.fips
+@@ -73,7 +73,6 @@ ENV UV_PROJECT_ENVIRONMENT=/app/.venv \
+     PATH="/app/.venv/bin:${PATH}"
  
- # Copy dependency metadata first for layer caching
  COPY pyproject.toml uv.lock ./
--COPY enterprise/pyproject.toml enterprise/
- COPY litellm-proxy-extras/pyproject.toml litellm-proxy-extras/
+-COPY litellm/enterprise/pyproject.toml litellm/enterprise/
+ COPY litellm/proxy-extras/pyproject.toml litellm/proxy-extras/
+ COPY litellm/packaging/litellm-proxy/pyproject.toml litellm/packaging/litellm-proxy/
  
- # Install third-party dependencies (cached unless pyproject.toml/uv.lock change)
-@@ -107,10 +106,6 @@ COPY --from=builder /app/.venv /app/.venv
- COPY --from=builder /app/docker /app/docker
- COPY --from=builder /app/schema.prisma /app/schema.prisma
- COPY --from=builder /app/litellm/proxy/prisma_migration.py /app/litellm/proxy/prisma_migration.py
--# enterprise/ is imported by source path at runtime (proxy_cli puts the
--# working directory on sys.path; litellm/proxy/hooks resolves
--# enterprise.enterprise_hooks from it)
--COPY --from=builder /app/enterprise /app/enterprise
- # Prisma binaries live in $HOME/.cache (default prisma-python location),
- # which is /root/.cache here. Copy them from the builder so they survive
- # deployments that volume-mount /app/.cache (e.g. readOnlyRootFilesystem
-diff --git a/docker/Dockerfile.non_root b/docker/Dockerfile.non_root
-index c24cb90..0b884f0 100644
---- a/docker/Dockerfile.non_root
-+++ b/docker/Dockerfile.non_root
-@@ -59,7 +59,6 @@ ENV UV_PROJECT_ENVIRONMENT=/app/.venv \
+@@ -109,7 +108,7 @@ RUN uv sync --frozen --no-install-package litellm-proxy --no-default-groups --no
+     --extra bedrock-realtime \
+     --python python3.13
  
- # Copy dependency metadata first for layer caching
- COPY pyproject.toml uv.lock ./
--COPY enterprise/pyproject.toml enterprise/
- COPY litellm-proxy-extras/pyproject.toml litellm-proxy-extras/
+-RUN cp -r litellm/enterprise litellm/runtime "$(.venv/bin/python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')/litellm/"
++RUN cp -r litellm/runtime "$(.venv/bin/python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')/litellm/"
  
- # Install third-party dependencies (cached unless pyproject.toml/uv.lock change)
-@@ -133,10 +132,6 @@ COPY --from=builder /app/.venv /app/.venv
- COPY --from=builder /app/docker /app/docker
- COPY --from=builder /app/schema.prisma /app/schema.prisma
- COPY --from=builder /app/litellm/proxy/prisma_migration.py /app/litellm/proxy/prisma_migration.py
--# enterprise/ is imported by source path at runtime (proxy_cli puts the
--# working directory on sys.path; litellm/proxy/hooks resolves
--# enterprise.enterprise_hooks from it)
--COPY --from=builder /app/enterprise /app/enterprise
- COPY --from=builder /app/.cache /app/.cache
- COPY --from=builder /var/lib/litellm/ui /var/lib/litellm/ui
- COPY --from=builder /var/lib/litellm/assets /var/lib/litellm/assets
+ RUN HOME=/opt/prisma XDG_CACHE_HOME=/opt/prisma/.cache PRISMA_BINARY_CACHE_DIR=/opt/prisma/binaries \
+     npm_config_cache=/root/.npm \

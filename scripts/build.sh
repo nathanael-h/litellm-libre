@@ -44,7 +44,7 @@ if [ "${BUILD_DOCKER:-0}" = "1" ]; then
     docker build \
         -t "litellm-libre:${image_version}" \
         -t "litellm-libre:latest" \
-        -f Dockerfile \
+        -f litellm/deploy/docker/Dockerfile \
         .
 fi
 

@@ -113,21 +113,28 @@ change fails the build loudly instead of silently shipping the proprietary depen
 replaces the former `0001-pyproject-drop-enterprise.patch`, which re-drifted on nearly every
 weekly release because its context embedded the exact dependency versions.
 
-`verify.sh` independently re-asserts the removed paths are gone, that `pyproject.toml` has no
-`litellm-enterprise` reference, and that
-`grep -rnE '^(from|import) litellm_enterprise' litellm/` is empty (guarding against upstream
-adding a new unguarded import).
+`verify.sh` independently re-asserts the removed paths are gone, that `pyproject.toml` and
+`uv.lock` have no `litellm-enterprise` reference, and that
+`grep -rnE '^(from|import) litellm(_|\.)enterprise' litellm/` is empty (guarding against
+upstream adding a new unguarded import).
+
+> **Layout note (rebased at v1.112.1).** Between v1.92.0 and v1.112.1 upstream restructured
+> into a nested monorepo: `enterprise/` moved to `litellm/enterprise/`, Dockerfiles and
+> `build_admin_ui.sh` moved to `litellm/deploy/docker/`, and the enterprise test copies moved
+> to `tests/unit/enterprise/`. The strip script removes both spellings so it works across the
+> restructure; the patches below are written against the new layout.
 
 ### 0002-dockerfiles-drop-enterprise.patch
 
-In each of `Dockerfile`, `docker/Dockerfile.database`, `docker/Dockerfile.non_root`, remove
-the `COPY enterprise/pyproject.toml enterprise/` line and the
-`COPY --from=builder /app/enterprise /app/enterprise` line.
+In `litellm/deploy/docker/Dockerfile` and `litellm/deploy/docker/Dockerfile.fips`, remove the
+`COPY litellm/enterprise/pyproject.toml litellm/enterprise/` line, drop `litellm/enterprise`
+from the `RUN cp -r litellm/enterprise litellm/runtime ...` install step, and (main Dockerfile
+only) remove the now-stale comment explaining that runtime source-path import.
 
 ### 0003-build-admin-ui-drop-enterprise.patch
 
-In `docker/build_admin_ui.sh`, drop the branch that requires
-`enterprise/enterprise_ui/enterprise_colors.json` (fall back to the default colors that the
+In `litellm/deploy/docker/build_admin_ui.sh`, drop the branch that requires
+`litellm/enterprise/enterprise_ui/enterprise_colors.json` (fall back to the default colors that the
 OSS UI already ships).
 
 ### 0004-remove-sso-user-gate.patch (the FLOSS SSO patch)

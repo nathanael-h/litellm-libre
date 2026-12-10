@@ -15,17 +15,22 @@ patch.
 
 ## What the libre build changes
 
-1. Deletes `enterprise/`, the `litellm/proxy/enterprise` symlink into it, and
-   the second copy under `tests/enterprise/`.
+1. Deletes `litellm/enterprise/` (upstream `enterprise/` before the v1.97
+   restructure), the `litellm/proxy/enterprise` symlink into it, and the
+   enterprise-only trees under `tests/`.
 2. Removes the `litellm-enterprise` workspace member, the pinned dependency,
-   and the source-exclude entry from `pyproject.toml`.
-3. Drops the `COPY enterprise/...` layers from every Dockerfile so the images
-   build from a tree that does not contain the proprietary source.
-4. Turns `docker/build_admin_ui.sh` into a no-op stub that always uses the
+   and the source-exclude entry from `pyproject.toml`, plus every reference in
+   `uv.lock` (so `uv sync --frozen` resolves without the workspace member).
+3. Drops the enterprise `COPY`/`cp` layers from the Dockerfiles under
+   `litellm/deploy/docker/` so the images build from a tree that does not
+   contain the proprietary source.
+4. Turns `litellm/deploy/docker/build_admin_ui.sh` into a no-op stub that
+   always uses the
    default OSS UI (no enterprise color override).
-5. Removes the "free SSO user limit" gate in
-   `litellm/proxy/management_endpoints/ui_sso.py`. A FLOSS build must not cap
-   SSO by user count. The other `premium_user` checks in the proxy are left
+5. Removes the "free SSO user limit" gate: upstream has shipped it as a count
+   check in `litellm/proxy/management_endpoints/ui_sso.py` and, since ~v1.100,
+   as a capacity check in `litellm/repositories/user_repository.py`. A FLOSS
+   build must not cap SSO by user count. The other `premium_user` checks in the proxy are left
    in place (see the "Open questions" section of `PLAN.md`).
 
 All 36 `litellm_enterprise` import sites in `litellm/` are already guarded
